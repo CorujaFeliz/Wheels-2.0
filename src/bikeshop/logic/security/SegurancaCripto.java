@@ -23,7 +23,7 @@ public class  SegurancaCripto {
     //Criptografia
     private static final String AES_ALGORITHM = "AES/CBC/PKCS5Padding";
     private static final String AES_KEY_TYPE = "AES";
-    private static final int IV_LENGTH = 32;
+    private static final int IV_LENGTH = 16;
 
     private static final SecretKey secretKey;
 
@@ -36,7 +36,7 @@ public class  SegurancaCripto {
         }
 
         byte[] keyBytes = keyEnv.getBytes(StandardCharsets.UTF_8);
-        byte[] finalKey = new byte[32]; // AES 128 bits
+        byte[] finalKey = new byte[32]; // AES 256 bits
         System.arraycopy(keyBytes, 0, finalKey, 0, Math.min(keyBytes.length, finalKey.length));
         secretKey = new SecretKeySpec(finalKey, AES_KEY_TYPE);
     }

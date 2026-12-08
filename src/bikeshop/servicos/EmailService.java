@@ -15,27 +15,37 @@ import java.util.Properties;
  * Serviço de envio de e-mail via SMTP usando Jakarta Mail.
  * Carrega configurações de ambiente e encapsula lógica de envio de token.
  */
-public class Email {
+public class EmailService {
     private final Session session;
     private final String from;
 
-    public Email() {
+    public EmailService() {
         String host = "smtp.gmail.com";
         String port = "587";
-        String user = "noreplyfaculdade@gmail.com";
-        String pass = "senha";
-        this.from   = "Bike Shop <noreplyfaculdade@gmail.com>";
+        String user = System.getenv("SMTP_USER");
+        String pass = System.getenv("SMTP_PASSWORD");
+        from = user == null ? null : user.strip();
+        if (from == null || from.isBlank() || pass == null || pass.isBlank()) {
+            session = null;
+            return;
+        }
+        String appPassword = pass.replaceAll("\\s+", "");
 
         Properties props = new Properties();
         props.put("mail.smtp.auth", "true");
         props.put("mail.smtp.starttls.enable", "true");
+        props.put("mail.smtp.starttls.required", "true");
+        props.put("mail.smtp.ssl.checkserveridentity", "true");
+        props.put("mail.smtp.connectiontimeout", "10000");
+        props.put("mail.smtp.timeout", "10000");
+        props.put("mail.smtp.writetimeout", "10000");
         props.put("mail.smtp.host", host);
         props.put("mail.smtp.port", port);
 
         this.session = Session.getInstance(props, new Authenticator() {
             @Override
             protected PasswordAuthentication getPasswordAuthentication() {
-                return new PasswordAuthentication(user, pass);
+                return new PasswordAuthentication(from, appPassword);
             }
         });
     }
@@ -46,7 +56,11 @@ public class Email {
      * @param recipientEmail destinatário
      * @param token          token de confirmação
      */
-    public void sendTokenMail(String recipientEmail, String token) {
+    public boolean sendTokenMail(String recipientEmail, String token) {
+        if (session == null) {
+            System.err.println("Configure SMTP_USER e SMTP_PASSWORD no ambiente para enviar e-mails.");
+            return false;
+        }
         try {
             Message msg = new MimeMessage(session);
             msg.setFrom(new InternetAddress(from));
@@ -64,8 +78,10 @@ public class Email {
             );
             msg.setText(body);
             Transport.send(msg);
+            return true;
         } catch (MessagingException e) {
             System.err.println("Falha ao enviar email: " + e.getMessage());
+            return false;
         }
     }
 }

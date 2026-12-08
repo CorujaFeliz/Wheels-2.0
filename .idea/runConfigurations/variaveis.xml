@@ -1,0 +1,17 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="variaveis" type="Application" factoryName="Application">
+    <envs>
+      <env name="AES_SECRET_KEY" value="RockPaperScissors9!@X7kG2bYqLwZhFvTu" />
+      <env name="DB_PASSWORD" value="RockPaperScissors9" />
+      <env name="DB_URL" value="jdbc:mysql://localhost:3306/bikeshop?" />
+      <env name="DB_USER" value="root" />
+      <env name="SMTP_PASSWORD" value="tkef bmcp ujkz rqjz" />
+      <env name="SMTP_USER" value="raphar.moura@gmail.com" />
+    </envs>
+    <option name="MAIN_CLASS_NAME" value="bikeshop.StartUp" />
+    <module name="bikeshop-backend" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

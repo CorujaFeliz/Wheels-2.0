@@ -2,7 +2,7 @@ package bikeshop.servicos;
 
 import bikeshop.dao.AppDAO;
 import bikeshop.model.Token;
-
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -34,19 +34,14 @@ public class TokenServicos {
         dao.insertToken(customerId, token);
         return token;
     }
-
     /**
      * Valida e consome o token dado, marcando-o como usado.
      * @param tokenValue valor do token
      * @return true se válido e consumido; false caso contrário
      */
-    public boolean validateAndConsume(String tokenValue) {
-        Token token = dao.findValidToken(tokenValue);
-        if (token == null || token.isExpired()) {
-            return false;
-        }
-        dao.markTokenUsed(tokenValue);
-        return true;
+
+    public boolean validateAndConsume(int customerId, String tokenValue) throws SQLException {
+        return dao.consumeToken(customerId, tokenValue);
     }
 
     /**

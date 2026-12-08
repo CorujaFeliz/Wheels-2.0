@@ -63,6 +63,7 @@
     </dependencies>
 
     <build>
+        <sourceDirectory>src</sourceDirectory>
         <plugins>
             <!-- 2) Configure the Compiler Plugin explicitly -->
             <plugin>
@@ -80,7 +81,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.0.0</version>
                 <configuration>
-                    <mainClass>bikeshop.ApiServer</mainClass>
+                    <mainClass>bikeshop.StartUp</mainClass>
                 </configuration>
             </plugin>
         </plugins>

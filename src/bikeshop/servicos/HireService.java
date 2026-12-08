@@ -5,7 +5,7 @@ import bikeshop.model.Customer;
 
 import java.time.LocalDate;
 
-public class Hire {
+public class HireService {
 
     private static int hireCount = 1;
 
@@ -15,7 +15,7 @@ public class Hire {
     private final Bike bike;
     private final Customer customer;
 
-    public Hire(LocalDate startDate, int numberOfDays, Bike bike, Customer customer) {
+    public HireService(LocalDate startDate, int numberOfDays, Bike bike, Customer customer) {
         this.hireId = hireCount++;
         this.startDate = startDate;
         this.numberOfDays = numberOfDays;

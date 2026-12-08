@@ -5,10 +5,11 @@ import bikeshop.logic.security.SegurancaCripto;
 import bikeshop.model.Customer;
 import bikeshop.model.Hire;
 import bikeshop.model.Token;
-import bikeshop.servicos.Email;
+import bikeshop.servicos.EmailService;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -17,12 +18,12 @@ import java.util.regex.Pattern;
 public class AppController {
     private final AppDAO dao;
     private final SegurancaCripto cripto;
-    private final Email emailService;
+    private final EmailService emailService;
     // Você pode incorporar TokenServicos como helper aqui, se não quiser como classe separada
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.com$");
 
-    public AppController(Javalin app, AppDAO dao, SegurancaCripto cripto, Email emailService) {
+    public AppController(Javalin app, AppDAO dao, SegurancaCripto cripto, EmailService emailService) {
         this.dao = dao;
         this.cripto = cripto;
         this.emailService = emailService;
@@ -58,13 +59,25 @@ public class AppController {
             return;
         }
         Customer c = new Customer(f.nome, f.postcode, f.email, f.telefone, cripto.hash(f.senha), false);
-        dao.insertCustomer(c);
-        Customer saved = dao.findCustomerByEmail(c.getEmail());
+        int customerId;
+        try {
+            customerId = dao.insertCustomer(c);
+        } catch (SQLException e) {
+            System.err.println("Não foi possível cadastrar o cliente: " + e.getMessage());
+            ctx.status(500).json(Map.of("error", "Não foi possível gravar o cadastro."));
+            return;
+        }
 
         // Gere token, insira no banco e envie email
-        Token tokenObj = Token.generateForCustomer(saved.getId()); // Suponha um método factory no seu Token, ou gere aqui
-        dao.insertToken(saved.getId(), tokenObj);
-        emailService.sendTokenMail(saved.getEmail(), tokenObj.getTokenValue());
+        Token tokenObj = Token.generateForCustomer(customerId); // Suponha um método factory no seu Token, ou gere aqui
+        if (!dao.insertToken(customerId, tokenObj)) {
+            ctx.status(500).json(Map.of("error", "Não foi possível gravar o token."));
+            return;
+        }
+        if (!emailService.sendTokenMail(c.getEmail(), tokenObj.getTokenValue())) {
+            ctx.status(503).json(Map.of("error", "Não foi possível enviar o token."));
+            return;
+        }
 
         ctx.status(201).json(Map.of("message", "Cadastro realizado. Verifique seu email para confirmar."));
     }
@@ -105,25 +118,22 @@ public class AppController {
     }
 
     // ---- Métodos Hire (Aluguel) ----
-    private void startRental(Context ctx) {
+    private void startRental(Context ctx) throws SQLException {
         StartForm f = ctx.bodyAsClass(StartForm.class);
-        if (!dao.markBikeRented(f.bikeId)) {
-            ctx.status(400).json(Map.of("error", "Bike não disponível"));
+        Hire hire = dao.insertHire(f.customerId, f.bikeId, LocalDate.now(), f.numberOfDays);
+        if (hire == null) {
+            ctx.status(400).json(Map.of("error", "Cliente, bike ou prazo inválido, ou bike indisponível"));
             return;
         }
-        Hire hire = dao.insertHire(f.customerId, f.bikeId, LocalDate.now(), f.numberOfDays);
         ctx.status(201).json(hire);
     }
 
-    private void endRental(Context ctx) {
+    private void endRental(Context ctx) throws SQLException {
         EndForm f = ctx.bodyAsClass(EndForm.class);
-        Hire hire = dao.findHireById(f.hireId);
-        if (hire == null) {
-            ctx.status(404).json(Map.of("error", "Aluguel não encontrado"));
+        if (!dao.endHire(f.hireId)) {
+            ctx.status(404).json(Map.of("error", "Aluguel inexistente ou já finalizado"));
             return;
         }
-        dao.endHire(f.hireId);
-        dao.markBikeReturned(hire.getBike().getBikeNumber());
         ctx.json(Map.of("message", "Aluguel encerrado"));
     }
 }

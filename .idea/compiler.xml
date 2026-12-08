@@ -7,6 +7,7 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="Wheels 2.0" />
+        <module name="bikeshop-backend" />
       </profile>
     </annotationProcessing>
   </component>

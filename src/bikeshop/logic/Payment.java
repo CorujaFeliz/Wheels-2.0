@@ -1,7 +1,7 @@
 package bikeshop.logic;
 
 import bikeshop.model.Customer;
-import bikeshop.servicos.Hire;
+import bikeshop.servicos.HireService;
 
 public class Payment {
 
@@ -18,13 +18,13 @@ public class Payment {
     public int getPaymentId() { return paymentId; }
     public Customer getCustomer() { return customer; }
 
-    public void calculateTotalPayment(Hire hire) {
+    public void calculateTotalPayment(HireService hire) {
         issueReceipt(hire);
         int totalCost = hire.getBike().calculateCost(hire.getNumberOfDays());
         System.out.printf("Total payment due: %d%n", totalCost);
     }
 
-    private void issueReceipt(Hire hire) {
+    private void issueReceipt(HireService hire) {
         String name = hire.getCustomer().getNome();
         String postcode = hire.getCustomer().getPostcode();
         int days = hire.getNumberOfDays();
