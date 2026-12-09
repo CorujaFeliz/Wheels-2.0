@@ -1,0 +1,5 @@
+ALTER TABLE bike
+    ADD COLUMN modelo VARCHAR(120) NOT NULL DEFAULT 'Sem modelo informado';
+
+ALTER TABLE hire
+    ADD COLUMN end_date DATE DEFAULT NULL;
