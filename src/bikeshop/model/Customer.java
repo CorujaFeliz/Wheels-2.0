@@ -1,8 +1,8 @@
 package bikeshop.model;
 
-/**
- * Modelo para entidade Customer.
- */
+
+ // Modelo para entidade Customer.
+
 public class Customer {
 
     private int id;
@@ -13,15 +13,14 @@ public class Customer {
     private String senhaHash;
     private Boolean emailVerificado;
 
-    /**
-     * Construtor padrão (necessário para frameworks e reidratação via DAO).
-     */
+
+     //Construtor padrão (necessário para frameworks e reidratação via DAO).
+
     public Customer() {
     }
 
-    /**
-     * Criar novo Customer sem ID (antes de persistir).
-     */
+    //Criar novo Customer sem ID (antes de persistir).
+
     public Customer(String nome,
                     String postcode,
                     String email,
@@ -36,9 +35,6 @@ public class Customer {
         this.emailVerificado = emailVerificado;
     }
 
-    /**
-     * Reidratar Customer com ID (após persistência).
-     */
     public Customer(int id,
                     String nome,
                     String postcode,

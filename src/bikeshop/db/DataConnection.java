@@ -4,13 +4,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-/**
- * Utilitário para obtenção de conexões JDBC no back-end.
- * Lê configuração via variáveis de ambiente:
- * - DB_URL (default: jdbc:mysql://localhost:3306/bikeshop?useSSL=false&allowPublicKeyRetrieval=true)
- * - DB_USER (default: root)
- * - DB_PASSWORD (obrigatório)
- */
+
 public class DataConnection {
 
     private static final String URL = System.getenv().getOrDefault(
@@ -28,11 +22,7 @@ public class DataConnection {
         }
     }
 
-    /**
-     * Abre e retorna uma nova conexão com o banco de dados.
-     * @return Connection JDBC ativa
-     * @throws SQLException caso ocorra erro na conexão ou variável de ambiente inválida
-     */
+
     public static Connection getConnection() throws SQLException {
         if (PASSWORD == null) {
             throw new SQLException("Variável de ambiente DB_PASSWORD não está definida");

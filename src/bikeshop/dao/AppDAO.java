@@ -319,18 +319,6 @@ public class AppDAO {
         }
     }
 
-    // TOKEN - limpeza dos códigos vencidos
-    public int deleteExpiredTokens() {
-        String sql = "DELETE FROM tokens WHERE expiration < ?";
-        try (Connection conn = DataConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));
-            return stmt.executeUpdate();
-        } catch (SQLException e) {
-            System.err.println("Erro ao deletar tokens expirados: " + e.getMessage());
-        }
-        return 0;
-    }
     public boolean confirmCustomerEmail(int customerId, String tokenValue) throws SQLException {
         String sql = """
                 UPDATE tokens t JOIN customer c ON c.id = t.customer_id

@@ -3,6 +3,8 @@ package bikeshop.logic;
 import bikeshop.model.Customer;
 import bikeshop.servicos.HireService;
 
+
+// nao implementado
 public class Payment {
 
     private static int paymentCount = 1;

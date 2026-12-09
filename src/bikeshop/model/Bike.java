@@ -1,8 +1,5 @@
 package bikeshop.model;
 
-/**
- * Modelo que representa uma bicicleta disponível para aluguel.
- */
 public class Bike {
 
     private int bikeNumber;     // identificador único da bike
@@ -11,20 +8,9 @@ public class Bike {
     private int deposit;        // valor de caução
     private int rate;           // valor da diária
 
-    /**
-     * Construtor padrão para frameworks/DAO.
-     */
     public Bike() {}
 
-    /**
-     * Construtor completo.
-     *
-     * @param bikeNumber identificador único da bike
-     * @param modelo     modelo ou nome da bike
-     * @param disponivel disponibilidade (true = livre para alugar)
-     * @param deposit    valor de caução
-     * @param rate       valor da diária
-     */
+
     public Bike(int bikeNumber,
                 String modelo,
                 boolean disponivel,
@@ -79,12 +65,7 @@ public class Bike {
         this.rate = rate;
     }
 
-    /**
-     * Calcula o custo total com base no número de dias.
-     *
-     * @param numberOfDays quantidade de dias de aluguel
-     * @return custo total = deposit + rate * numberOfDays
-     */
+
     public int calculateCost(int numberOfDays) {
         return deposit + (rate * numberOfDays);
     }
