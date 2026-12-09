@@ -6,12 +6,9 @@ import bikeshop.model.Bike;
 import bikeshop.model.Customer;
 import bikeshop.model.Hire;
 import bikeshop.model.Token;
-import java.sql.SQLException;
 import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 
 /**
@@ -21,7 +18,6 @@ public class AppDAO {
     //admin-palestrinha
     private static final String ADMIN_EMAIL = "Email aqui";
     private static final String ADMIN_PASSWORD = "infnet";
-    private static final String ADMIN_TOKEN = "123456";
     private static final bikeshop.model.Customer ADMIN_MOCK = new bikeshop.model.Customer(
             "Raphael Demo", "22222-140", ADMIN_EMAIL, "21989440892", "infnet", true
     );
@@ -31,8 +27,7 @@ public class AppDAO {
         this.cripto = cripto;
     }
 
-    // ------- BIKE -------
-
+    // BIKE - cadastro
     public void insertBike(Bike bike) throws SQLException {
         String sql = "INSERT INTO bike (bikeNumber, modelo, deposit, rate) VALUES (?, ?, ?, ?)";
         try (Connection c = DataConnection.getConnection();
@@ -45,19 +40,7 @@ public class AppDAO {
         }
     }
 
-    public List<Bike> findAvailableBikes() throws SQLException {
-        String sql = "SELECT bikeNumber, modelo, true AS disponivel, deposit, rate FROM bike WHERE customer_id IS NULL";
-        List<Bike> list = new ArrayList<>();
-        try (Connection c = DataConnection.getConnection();
-             PreparedStatement s = c.prepareStatement(sql);
-             ResultSet rs = s.executeQuery()) {
-            while (rs.next()) {
-                list.add(readBike(rs));
-            }
-        }
-        return list;
-    }
-
+    // BIKE - contagem das disponíveis
     public int countAvailableBikes() throws SQLException {
         String sql = "SELECT COUNT(*) FROM bike WHERE customer_id IS NULL";
         try (Connection c = DataConnection.getConnection();
@@ -66,15 +49,6 @@ public class AppDAO {
             if (rs.next()) return rs.getInt(1);
         }
         return 0;
-    }
-
-    public Bike findBikeByNumber(int bikeNumber) {
-        try (Connection c = DataConnection.getConnection()) {
-            return findBikeByNumber(c, bikeNumber);
-        } catch (SQLException e) {
-            System.err.println("Erro em findBikeByNumber: " + e.getMessage());
-            return null;
-        }
     }
 
     private Bike findBikeByNumber(Connection c, int bikeNumber) throws SQLException {
@@ -93,8 +67,7 @@ public class AppDAO {
                 rs.getInt("deposit"), rs.getInt("rate"));
     }
 
-    // ------- CUSTOMER -------
-
+    // CUSTOMER - cadastro
     public int insertCustomer(Customer customer) throws SQLException{
         String sql = "INSERT INTO customer (nome, postcode, email, telefone, senha, email_verificado) VALUES (?, ?, ?, ?, ?, ?)";
         try (var conn = DataConnection.getConnection();
@@ -201,6 +174,7 @@ public class AppDAO {
         }
         return false;
     }
+    // CUSTOMER - exclusão
     public boolean deleteCliente(int id) throws SQLException {
         String deleteCustomer = """
                 DELETE FROM customer
@@ -230,8 +204,7 @@ public class AppDAO {
         }
     }
 
-    // ------- HIRE / RENTAL -------
-
+    // HIRE - abertura do aluguel
     public Hire insertHire(int customerId, int bikeNumber, LocalDate startDate, int numberOfDays) throws SQLException {
         Customer customer = findCustomerById(customerId);
         if (customer == null || numberOfDays < 1) {
@@ -274,36 +247,7 @@ public class AppDAO {
         }
     }
 
-    public Hire findHireById(int hireId) {
-        String sql = """
-                SELECT h.customer_id, h.startDate, h.numberOfDays, h.end_date,
-                       b.bikeNumber, b.modelo, b.customer_id IS NULL AS disponivel, b.deposit, b.rate
-                FROM hire h JOIN bike b ON b.id = h.bike_id WHERE h.id = ?
-                """;
-        try (Connection c = DataConnection.getConnection();
-             PreparedStatement s = c.prepareStatement(sql)) {
-            s.setInt(1, hireId);
-            try (ResultSet rs = s.executeQuery()) {
-                if (rs.next()) {
-                    LocalDate start = rs.getObject("startDate", LocalDate.class);
-                    int days = rs.getInt("numberOfDays");
-                    int custId = rs.getInt("customer_id");
-                    Date rawEndDate = rs.getDate("end_date");
-                    LocalDate endDate = rawEndDate != null ? rawEndDate.toLocalDate() : null;
-
-                    Bike bike = readBike(rs);
-                    Customer cust = findCustomerById(custId);
-                    Hire hire = new Hire(hireId, start, days, bike, cust);
-                    if (endDate != null) hire.setEndDate(endDate);
-                    return hire;
-                }
-            }
-        } catch (SQLException e) {
-            System.err.println("Erro ao buscar aluguel: " + e.getMessage());
-        }
-        return null;
-    }
-
+    // HIRE - devolução da bicicleta
     public boolean endHire(int hireId) throws SQLException {
         String sql = """
                 UPDATE hire h JOIN bike b ON b.id = h.bike_id
@@ -318,6 +262,7 @@ public class AppDAO {
         }
     }
 
+    // HIRE - exclusão de aluguel encerrado
     public boolean deleteHire(int hireId) throws SQLException {
         String sql = "DELETE FROM hire WHERE id = ? AND end_date IS NOT NULL";
         try (Connection c = DataConnection.getConnection();
@@ -327,20 +272,7 @@ public class AppDAO {
         }
     }
 
-    public int deleteOldCompletedHires(int daysThreshold) {
-        String sql = "DELETE FROM hire WHERE end_date IS NOT NULL AND end_date < DATE_SUB(CURRENT_DATE(), INTERVAL ? DAY)";
-        try (Connection c = DataConnection.getConnection();
-             PreparedStatement s = c.prepareStatement(sql)) {
-            s.setInt(1, daysThreshold);
-            return s.executeUpdate();
-        } catch (SQLException e) {
-            System.err.println("Erro ao limpar alugueis antigos: " + e.getMessage());
-            return 0;
-        }
-    }
-
-    // ------- TOKEN -------
-
+    // TOKEN - gravação do código
     public boolean insertToken(int customerId, Token token) {
         String sql = "INSERT INTO tokens (customer_id, token_value, expiration, used) VALUES (?, ?, ?, ?)";
         try (Connection conn = DataConnection.getConnection();
@@ -387,6 +319,7 @@ public class AppDAO {
         }
     }
 
+    // TOKEN - limpeza dos códigos vencidos
     public int deleteExpiredTokens() {
         String sql = "DELETE FROM tokens WHERE expiration < ?";
         try (Connection conn = DataConnection.getConnection();
@@ -398,6 +331,23 @@ public class AppDAO {
         }
         return 0;
     }
+    public boolean confirmCustomerEmail(int customerId, String tokenValue) throws SQLException {
+        String sql = """
+                UPDATE tokens t JOIN customer c ON c.id = t.customer_id
+                SET t.used = true, c.email_verificado = true
+                WHERE t.customer_id = ? AND CAST(t.token_value AS BINARY) = CAST(? AS BINARY)
+                  AND t.used = false AND t.expiration >= ?
+                  AND COALESCE(c.email_verificado, false) = false
+                """;
+        try (Connection conn = DataConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, customerId);
+            stmt.setString(2, tokenValue);
+            stmt.setTimestamp(3, Timestamp.valueOf(LocalDateTime.now()));
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
     public boolean consumeToken(int customerId, String tokenValue) throws SQLException {
         String sql = """
             UPDATE tokens

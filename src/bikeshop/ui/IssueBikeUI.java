@@ -1,5 +1,6 @@
 package bikeshop.ui;
 
+import bikeshop.client.ApiClient;
 import bikeshop.dao.AppDAO;
 import bikeshop.logic.security.SegurancaCripto;
 import bikeshop.model.Bike;
@@ -8,9 +9,12 @@ import bikeshop.model.Hire;
 import bikeshop.model.Token;
 import bikeshop.servicos.EmailService;
 import bikeshop.servicos.TokenServicos;
+import com.google.gson.JsonObject;
 
+import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Scanner;
 
 public class IssueBikeUI {
@@ -18,14 +22,25 @@ public class IssueBikeUI {
     private final SegurancaCripto cripto;
     private final EmailService emailService;
     private final TokenServicos tokenService;
+    private final ApiClient api;
 
     public IssueBikeUI(AppDAO dao, SegurancaCripto cripto, EmailService emailService) {
         this.dao = dao;
         this.cripto = cripto;
         this.emailService = emailService;
-        this.tokenService = new TokenServicos(dao, 5);
+        this.tokenService = new TokenServicos(dao);
+        this.api = null;
     }
 
+    public IssueBikeUI(ApiClient api) {
+        this.api = api;
+        this.dao = null;
+        this.cripto = null;
+        this.emailService = null;
+        this.tokenService = null;
+    }
+
+    // BIKE - cadastro
     public void menuCadastrarBike(Scanner sc) throws SQLException {
         int numero = lerNumero(sc, "Número da bike", 1);
         System.out.print("Modelo: ");
@@ -41,10 +56,12 @@ public class IssueBikeUI {
         System.out.println("Bike #" + numero + " cadastrada e disponível.");
     }
 
+    // BIKE - consulta de disponibilidade
     public void mostrarContagemDeBikes() throws SQLException {
         System.out.println("Bikes disponíveis: " + dao.countAvailableBikes());
     }
 
+    // HIRE - abertura do aluguel
     public void menuIniciarHire(Scanner sc) throws SQLException {
         System.out.print("E-mail do cliente: ");
         Customer customer = dao.findCustomerByEmail(sc.nextLine().trim());
@@ -64,6 +81,7 @@ public class IssueBikeUI {
         System.out.printf("Aluguel #%d registrado para a bike #%d. Total: %d%n", hire.getId(), numero, total);
     }
 
+    // HIRE - devolução
     public void menuFinalizarHire(Scanner sc) throws SQLException {
         int id = lerNumero(sc, "Número do aluguel", 1);
         System.out.println(dao.endHire(id)
@@ -71,6 +89,7 @@ public class IssueBikeUI {
                 : "Aluguel inexistente ou já finalizado.");
     }
 
+    // CUSTOMER - exclusão
     public void menuExcluirCostumer(Scanner sc) throws SQLException {
         System.out.print("E-mail do cliente: ");
         Customer customer = dao.findCustomerByEmail(sc.nextLine().trim());
@@ -87,6 +106,7 @@ public class IssueBikeUI {
         }
     }
 
+    // HIRE - exclusão
     public void menuExcluirHire(Scanner sc) throws SQLException {
         int id = lerNumero(sc, "Número do aluguel", 1);
         System.out.print("Excluir o aluguel #" + id + "? (s/N): ");
@@ -112,7 +132,7 @@ public class IssueBikeUI {
         }
     }
 
-    /** Menu de login CLI */
+    // CUSTOMER - login local
     public void menuLogin(Scanner sc) {
         System.out.println("=== Login ===");
         System.out.println("1. Login por senha");
@@ -160,8 +180,8 @@ public class IssueBikeUI {
                 return;
             }
 
-            // Gera token de 5 minutos e envia por e-mail
-            int tokenTTL = 5; // minutos
+            // Gera token de 15 minutos e envia por e-mail
+            int tokenTTL = 15; // minutos
             Token token = new Token(tokenTTL);
             if (!dao.insertToken(customer.getId(), token)) {
                 System.out.println("Não foi possível gravar o token de login.");
@@ -190,8 +210,19 @@ public class IssueBikeUI {
         }
     }
 
-    /** Menu de registro CLI */
-    public void menuRegisterCostumer(Scanner sc) {
+    // CUSTOMER - login por token via API
+    public void menuLoginPorTokenRemoto(Scanner sc) throws IOException {
+        System.out.print("Email: ");
+        String email = sc.nextLine().trim();
+        api.post("/customers/token/request", Map.of("email", email));
+        System.out.print("Digite o token enviado por e-mail: ");
+        String token = sc.nextLine().trim();
+        JsonObject customer = api.post("/customers/token/login", Map.of("email", email, "token", token));
+        System.out.println("Login via token bem-sucedido! Bem-vindo, " + customer.get("nome").getAsString());
+    }
+
+    // CUSTOMER - cadastro e confirmação por e-mail
+    public void menuRegisterCostumer(Scanner sc) throws IOException {
         System.out.println("=== Cadastro de Cliente ===");
         System.out.print("Nome: ");
         String nome = sc.nextLine().trim();
@@ -203,6 +234,16 @@ public class IssueBikeUI {
         String telefone = sc.nextLine().trim();
         System.out.print("Senha: ");
         String senha = sc.nextLine().trim();
+
+        if (api != null) {
+            api.post("/customers/register", Map.of("nome", nome, "postcode", postcode, "email", email,
+                    "telefone", telefone, "senha", senha));
+            System.out.print("Digite o token enviado por e-mail: ");
+            String token = sc.nextLine().trim();
+            api.post("/customers/confirm", Map.of("email", email, "token", token));
+            System.out.println("Cadastro confirmado e email verificado com sucesso!");
+            return;
+        }
 
         if (!isValidCEP(postcode) || !isValidEmail(email) || !isValidTelefone(telefone)) {
             System.out.println("Dados inválidos. Verifique e tente novamente.");

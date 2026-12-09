@@ -7,6 +7,7 @@
       <env name="DB_USER" value="root" />
       <env name="SMTP_PASSWORD" value="tkef bmcp ujkz rqjz" />
       <env name="SMTP_USER" value="raphar.moura@gmail.com" />
+      <env name="API_OPERATOR_KEY" value="PedraPapelTesour@" />
     </envs>
     <option name="MAIN_CLASS_NAME" value="bikeshop.StartUp" />
     <module name="bikeshop-backend" />

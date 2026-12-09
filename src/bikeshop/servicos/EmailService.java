@@ -57,26 +57,30 @@ public class EmailService {
      * @param token          token de confirmação
      */
     public boolean sendTokenMail(String recipientEmail, String token) {
+        return sendTokenMail(recipientEmail, token, 15);
+    }
+
+    public boolean sendTokenMail(String recipientEmail, String token, int minutes) {
         if (session == null) {
             System.err.println("Configure SMTP_USER e SMTP_PASSWORD no ambiente para enviar e-mails.");
             return false;
         }
         try {
-            Message msg = new MimeMessage(session);
+            MimeMessage msg = new MimeMessage(session);
             msg.setFrom(new InternetAddress(from));
             msg.setRecipients(
                     Message.RecipientType.TO,
                     InternetAddress.parse(recipientEmail, false)
             );
-            msg.setSubject("Confirmação de Cadastro - Seu Token");
+            msg.setSubject("Wheels - Seu código", "UTF-8");
             String body = String.format(
                     "Olá!\n\n" +
-                            "Use este token para confirmar seu cadastro (válido por 15 minutos):\n\n" +
+                            "Use este código no Wheels (válido por %d minutos):\n\n" +
                             "%s\n\n" +
                             "Se não foi você, ignore este email.",
-                    token
+                    minutes, token
             );
-            msg.setText(body);
+            msg.setText(body, "UTF-8");
             Transport.send(msg);
             return true;
         } catch (MessagingException e) {

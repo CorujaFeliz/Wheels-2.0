@@ -1,6 +1,7 @@
 package bikeshop;
 
 import bikeshop.ui.IssueBikeUI;
+import bikeshop.client.ApiClient;
 import bikeshop.dao.AppDAO;
 import bikeshop.logic.security.SegurancaCripto;
 import bikeshop.servicos.EmailService;
@@ -8,6 +9,7 @@ import bikeshop.controller.AppController;
 import com.google.gson.Gson;
 import io.javalin.Javalin;
 
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Scanner;
 
@@ -16,17 +18,30 @@ public class StartUp {
         System.out.println("Escolha o modo de execução:");
         System.out.println("1. Interface CLI (console)");
         System.out.println("2. Servidor REST API");
+        System.out.println("3. Interface CLI via API REST");
         System.out.print("Opção: ");
         Scanner sc = new Scanner(System.in);
         int modo = sc.nextInt();
         sc.nextLine();
+
+        if (modo == 3) {
+            try {
+                ApiClient api = new ApiClient();
+                api.get("/health");
+                System.out.println("Conectado à API do Wheels.");
+                runRemoteCli(sc, new IssueBikeUI(api));
+            } catch (IOException | IllegalArgumentException e) {
+                System.err.println(e.getMessage());
+            }
+            return;
+        }
 
         SegurancaCripto cripto = new SegurancaCripto();
         AppDAO dao = new AppDAO(cripto);
         EmailService emailService = new EmailService();
 
         if (modo == 1) {
-            runCli(sc, dao, cripto, emailService);
+            runCli(sc, new IssueBikeUI(dao, cripto, emailService));
         } else if (modo == 2) {
             runApi(dao, cripto, emailService);
         } else {
@@ -34,8 +49,7 @@ public class StartUp {
         }
     }
 
-    private static void runCli(Scanner sc, AppDAO dao, SegurancaCripto cripto, EmailService emailService) {
-        IssueBikeUI ui = new IssueBikeUI(dao, cripto, emailService);
+    private static void runCli(Scanner sc, IssueBikeUI ui) {
         int opcao;
         while (true) {
             System.out.println("=== MENU BIKE SHOP ===");
@@ -69,20 +83,44 @@ public class StartUp {
                     }
                     default -> System.out.println("Opção inválida.");
                 }
-            } catch (SQLException e) {
+            } catch (SQLException | IOException e) {
                 System.err.println("Não foi possível concluir a operação: " + e.getMessage());
             }
             System.out.println();
         }
     }
 
+    private static void runRemoteCli(Scanner sc, IssueBikeUI ui) {
+        while (true) {
+            System.out.println("=== CLIENTES VIA API ===");
+            System.out.println("3. Login por token");
+            System.out.println("4. Cadastrar cliente");
+            System.out.println("0. Sair");
+            System.out.print("Escolha uma opção: ");
+            if (!sc.hasNextLine()) {
+                return;
+            }
+            try {
+                switch (sc.nextLine().strip()) {
+                    case "3" -> ui.menuLoginPorTokenRemoto(sc);
+                    case "4" -> ui.menuRegisterCostumer(sc);
+                    case "0" -> { return; }
+                    default -> System.out.println("Opção inválida.");
+                }
+            } catch (IOException e) {
+                System.err.println(e.getMessage());
+            }
+        }
+    }
+
     private static void runApi(AppDAO dao, SegurancaCripto cripto, EmailService emailService) {
         Javalin app = Javalin.create(cfg -> {
             cfg.jsonMapper(new bikeshop.config.GsonMapper(new Gson()));
-        }).start(7000);
+        });
 
         new AppController(app, dao, cripto, emailService);
-        System.out.println("API REST disponível em http://localhost:7000/");
+        app.start("127.0.0.1", 7000);
+        System.out.println("API REST disponível em http://127.0.0.1:7000/");
         System.out.println("Pressione CTRL+C para encerrar.");
     }
 }

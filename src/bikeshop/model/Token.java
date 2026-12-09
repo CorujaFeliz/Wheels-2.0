@@ -2,13 +2,12 @@ package bikeshop.model;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.Base64;
 
 public class Token {
 
     private final String tokenValue;
     private final LocalDateTime expiration;
-    private boolean used;
+    private final boolean used;
 
     /** Construtor para gerar um token novo com TTL em minutos */
     public Token(int minutesToExpire) {
@@ -25,10 +24,8 @@ public class Token {
     }
 
     private String generateSecureToken() {
-        SecureRandom random = new SecureRandom();
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        int code = new SecureRandom().nextInt(100_000_000);
+        return String.format(java.util.Locale.ROOT, "%08d", code);
     }
     public static Token generateForCustomer(int customerId) {
         // O customerId é só para manter assinatura; não é necessário para gerar o valor do token
@@ -44,19 +41,8 @@ public class Token {
         return expiration;
     }
 
-    /** Getter necessário para TokenDAO.marcarUsed() */
     public boolean isUsed() {
         return used;
-    }
-
-    /** Verifica se já ultrapassou o expiration */
-    public boolean isExpired() {
-        return LocalDateTime.now().isAfter(expiration);
-    }
-
-    /** Marca o token como consumido (used = true) */
-    public void markAsUsed() {
-        this.used = true;
     }
 
     @Override
