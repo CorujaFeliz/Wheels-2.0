@@ -10,6 +10,15 @@ public class GsonMapper implements JsonMapper {
     public GsonMapper(Gson gson) {
         this.gson = gson;
     }
+    @Override
+    public String toJsonString(Object obj, Type type) {
+        return gson.toJson(obj);
+    }
 
-
+    @Override
+    public <T> T fromJsonString(String json, Type targetType) {
+        return gson.fromJson(json, targetType);
+    }
 }
+
+
