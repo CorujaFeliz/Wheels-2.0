@@ -19,7 +19,7 @@ public class AppDAO {
     private static final String ADMIN_EMAIL = "Email aqui";
     private static final String ADMIN_PASSWORD = "infnet";
     private static final bikeshop.model.Customer ADMIN_MOCK = new bikeshop.model.Customer(
-            "Raphael Demo", "22222-140", ADMIN_EMAIL, "21989440892", "infnet", true
+            "Raphael Demo", "00000-000", ADMIN_EMAIL, "(00)00000-0000", "infnet", true
     );
     private final SegurancaCripto cripto;
 

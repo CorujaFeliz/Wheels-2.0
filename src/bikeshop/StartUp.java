@@ -52,7 +52,7 @@ public class StartUp {
     private static void runCli(Scanner sc, IssueBikeUI ui) {
         int opcao;
         while (true) {
-            System.out.println("=== MENU BIKE SHOP ===");
+            System.out.println("=== BEM VINDO A BIKESEC ===\n O QUE VOCÊ GOSTARIA DE FAZER HOJE?");
             System.out.println("1. Cadastrar nova bike");
             System.out.println("2. Mostrar quantidade de bikes disponíveis");
             System.out.println("3. Login (cliente já cadastrado)");
@@ -92,7 +92,7 @@ public class StartUp {
 
     private static void runRemoteCli(Scanner sc, IssueBikeUI ui) {
         while (true) {
-            System.out.println("=== CLIENTES VIA API ===");
+            System.out.println("=== BEM VINDO A BIKESEC ===\n === CLIENTES VIA API ===");
             System.out.println("3. Login por token");
             System.out.println("4. Cadastrar cliente");
             System.out.println("0. Sair");
